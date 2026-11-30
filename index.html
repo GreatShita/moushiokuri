@@ -53,7 +53,7 @@ input::placeholder,textarea::placeholder{color:#656458;opacity:1}
 <div class="top"><p id="result" class="muted" aria-live="polite"></p><span class="small muted">期限 / 予定日が近い順 · 日付なしは最後</span></div>
 <section id="list" class="list" aria-label="申し送り一覧"></section>
 </div>
-<section class="backup"><div class="toolbar"><button id="export">JSONを書き出し</button><button id="import">JSONを読み込み</button><input id="file" type="file" accept="application/json,.json" hidden></div><p class="muted">このブラウザに自動保存します。端末間の共有はJSONで行ってください。</p><footer>初期データはすべて架空です。ブラウザのデータ削除に備え、定期的に書き出してください。</footer></section>
+<section class="backup"><div class="toolbar"><button id="export">JSONを書き出し</button><button id="import">JSONを読み込み</button><button id="wipe">全部消す</button><input id="file" type="file" accept="application/json,.json" hidden></div><p class="muted">このブラウザに自動保存します。端末間の共有はJSONで行ってください。</p><footer>ブラウザのデータ削除に備え、定期的に書き出してください。</footer></section>
 </main>
 <dialog id="detail" aria-labelledby="detail-title"></dialog>
 <dialog id="editor" aria-labelledby="editor-title"><div class="dialog-top"><h2 id="editor-title">新規登録</h2><button type="button" data-close="editor" aria-label="入力画面を閉じる">閉じる</button></div>
@@ -91,16 +91,7 @@ function validate(data){
  }
  return data.items;
 }
-function seed(){const rows=[
- ['変化点','掲示板の配置換えについて（見本）','掲示板を入口付近へ移動する。\n新しい配置での運用は来年1月から。詳細は朝礼で連絡。','2027-01-01','未対応','朝礼で連絡予定（架空の見本）'],
- ['修理','携帯ライトの修理依頼','訓練用ライトの点灯が不安定なため、使用を停止。\n11月29日に修理を依頼し、現在は見積もり待ち。','2026-12-02','対応中','修理受付メモ（架空）'],
- ['修理','訓練用収納ケースの留め具交換','訓練用収納ケースの留め具が破損。\n交換部品を手配済み。到着後に交換と開閉確認を行う。','2026-12-04','対応中',''],
- ['予定','資機材の月例点検','12月3日に訓練用資機材の月例点検を予定。\n点検表を準備し、不具合があれば申し送りに記録する。','2026-12-03','未対応','点検表（架空）'],
- ['予定','引き継ぎ手順の確認会','12月8日に引き継ぎ手順の確認会を予定。\n日常の引き継ぎで気になる点を持ち寄る。','2026-12-08','未対応',''],
- ['連絡事項','備品補充の記録について','共有備品を補充した際は、品名と数量を記録してください。\n不足品は次の担当者へ申し送ってください。','','未対応',''],
- ['修理','訓練用タイマーの電池交換','訓練用タイマーの電池を交換し、動作確認を実施。\n正常に動くことを確認したため完了。','2026-11-28','完了','']];
- return rows.map((r,i)=>({id:200000+i,date:'2026-11-29',author:(i%2?'記入者B':'記入者A'),type:r[0],title:heading(r[1]),content:r[2],due:r[3],status:r[4],reference:r[5],completed:r[4]==='完了'?'2026-11-29':'',notes:[]}));
-}
+function seed(){return [];}
 let view='list',calSel=today(),calMonth=[new Date().getFullYear(),new Date().getMonth()],items=[],savedRaw=null,storageBlocked=false,tab='active',selected=null,editing=null;
 function notice(s){$('notice').textContent=s;}
 try{savedRaw=localStorage.getItem(KEY);items=savedRaw===null?seed():validate(JSON.parse(savedRaw));if(savedRaw===null){savedRaw=JSON.stringify({version:1,items});localStorage.setItem(KEY,savedRaw);}}
@@ -128,6 +119,7 @@ $('detail').onclick=e=>{if(e.target.id==='del-photo'&&confirm('この写真を�
 $('edit-form').onsubmit=e=>{e.preventDefault();const values=Object.fromEntries(new FormData(e.target));for(const k of ['author','title','content','reference'])values[k]=values[k].trim();if(!values.author||!values.title||!values.content){alert('記入者・タイトル・内容を入力してください。');return;}values.title=heading(values.title);const old=items.find(r=>r.id===editing);const record={...(old||{}),...values,pending:false,id:old?old.id:items.reduce((max,r)=>Math.max(max,r.id),199999)+1,notes:old?old.notes:[],completed:values.status==='完了'?(old?.completed||today()):''};if(commit(old?items.map(r=>r.id===editing?record:r):[...items,record])){$('editor').close();if(old)openDetail(record.id);}};
 $('append-form').onsubmit=e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target));const note={author:data.author.trim(),text:data.text.trim(),at:new Date().toISOString()};if(!note.author||!note.text){alert('記入者と追記内容を入力してください。');return;}if(commit(items.map(r=>r.id===selected?{...r,notes:[...r.notes,note]}:r))){$('append-dialog').close();openDetail(selected);}};
 $('export').onclick=()=>{const blob=new Blob([JSON.stringify({version:1,items},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`申し送り_${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notice('JSONを書き出しました。保存先を確認してください。');};
+$('wipe').onclick=()=>{if(!items.length){alert('すでに空です。');return;}if(!confirm(`${items.length}件を全部消します。元に戻せません。\n先に「JSONを書き出し」をしましたか？`))return;if(!confirm('本当に全部消しますか？'))return;if(commit([])){switchTab('active');notice('全部消しました。');}};
 $('import').onclick=()=>$('file').click();
 $('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>10*1024*1024)throw Error('10MB以下のファイルを選んでください。');const next=validate(JSON.parse(await f.text()));if(confirm(`${next.length}件を読み込み、現在の${items.length}件を置き換えます。\n先に現在のJSONを書き出して保管してください。\n置き換えてよろしいですか？`)){if(commit(next)){switchTab('active');notice(`${next.length}件を読み込みました。`);}}}catch(err){alert('読み込めませんでした。現在のデータは変更していません。\n'+err.message);}finally{e.target.value='';}};
 $('list-wrap').addEventListener('click',()=>{});
@@ -158,7 +150,7 @@ $('cam-type').innerHTML='<option value="">おまかせ（クロが決める）</
 $('cam-save').onclick=()=>{const author='（写真から）';if(!shotData)return;const type=$('cam-type').value;const rec={id:items.reduce((m,r)=>Math.max(m,r.id),199999)+1,date:today(),author,type:type||'連絡事項',title:'【写真・要約待ち】',content:'（写真を撮りました。クロが読み取って、タイトルと内容を入れます）',due:'',status:'未対応',reference:'',completed:'',notes:[],photo:shotData,pending:true};if(commit([...items,rec])){$('camera').close();setView('list');switchTab('active');openDetail(rec.id);notice('写真を入れました。クロに「申し送りの写真を要約して」と頼んでください（JSONを書き出して渡します）。');}};
 // 小さな自己検証。保存データには触れません。
 console.assert(validDate('2028-02-29')&&!validDate('2026-02-29'),'日付の検証');
-console.assert(validate({version:1,items:seed()}).length===7,'架空データの検証');
+console.assert(validate({version:1,items:seed()}).length===0,'初期データは空');
 console.assert(esc('<script>')==='&lt;script&gt;','表示文字の無害化');
 switchTab('active');
 </script>
