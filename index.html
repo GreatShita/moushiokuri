@@ -45,7 +45,7 @@
 <dialog id="camera" aria-labelledby="camera-title"><div class="dialog-top"><h2 id="camera-title" style="margin:0;font-size:19px">📷 無音で撮る</h2><button type="button" data-close="camera">閉じる</button></div>
 <p class="muted small">「写真を入れる」は、iPhoneの標準カメラか写真から選びます。ここは映像から1コマを切り出すので、シャッター音は鳴りません。撮ると「クロの要約待ち」で入ります。</p>
 <div id="cam-live"><div class="row" style="margin:0 0 12px"><button id="cam-snap" class="primary shutter" style="flex:2;min-height:60px;font-size:20px">● 撮影</button><button id="cam-pick" style="flex:1">📁 選ぶ</button></div><video id="cam-video" playsinline muted autoplay></video></div>
-<div id="cam-review" hidden><p class="ok">✓ 撮れました！ 確認して「この写真を入れる」を押してください</p><div class="row" style="margin:0 0 12px"><button id="cam-save" class="primary" style="flex:2;min-height:60px;font-size:18px">この写真を入れる</button><button id="cam-retake" style="flex:1">撮り直す</button></div><div class="grid" style="margin-bottom:12px"><label>ジャンル<select id="cam-type"></select></label><label>記入者<input id="cam-author" maxlength="100" required></label></div><img id="cam-shot" class="shot" alt="撮った写真"></div>
+<div id="cam-review" hidden><p class="ok">✓ 撮れました！ 確認して「この写真を入れる」を押してください</p><div class="row" style="margin:0 0 12px"><button id="cam-save" class="primary" style="flex:2;min-height:60px;font-size:18px">この写真を入れる</button><button id="cam-retake" style="flex:1">撮り直す</button></div><div style="margin-bottom:12px"><label>ジャンル<select id="cam-type"></select></label></div><img id="cam-shot" class="shot" alt="撮った写真"></div>
 <p id="cam-msg" class="notice" style="margin-top:14px"></p><input id="cam-file" type="file" accept="image/*" hidden></dialog>
 <dialog id="append-dialog" aria-labelledby="append-title"><h2 id="append-title">新たに追記</h2><p class="muted">元の内容を残し、日時つきで追加します。</p><form id="append-form"><label>記入者<input name="author" required maxlength="100"></label><label>追記内容<textarea name="text" required maxlength="30000"></textarea></label><div class="actions"><button class="primary">追記を保存</button><button type="button" data-close="append-dialog">キャンセル</button></div></form></dialog>
 <script>
@@ -118,7 +118,7 @@ const AUTHOR_KEY='handover-author';
 function camMsg(t){$('cam-msg').textContent=t;$('cam-msg').hidden=!t;}
 function camMode(m){$('cam-live').hidden=m!=='live';$('cam-review').hidden=m!=='review';}
 function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}$('cam-video').srcObject=null;}
-async function openCam(){shotData=null;camMode('live');camMsg('');try{$('cam-author').value=localStorage.getItem(AUTHOR_KEY)||'';}catch(e){}$('camera').showModal();
+async function openCam(){shotData=null;camMode('live');camMsg('');$('camera').showModal();
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){camMsg('この開き方ではカメラを直接使えません。「写真を選ぶ」から標準カメラを使えます（シャッター音が鳴ることがあります）。');return;}
  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1920}},audio:false});const v=$('cam-video');v.srcObject=stream;await v.play();}
  catch(e){camMsg('カメラを使えませんでした（許可が必要かもしれません）。「写真を選ぶ」から入れることもできます。');}}
@@ -128,10 +128,10 @@ $('shoot').onclick=openCam;$('pick').onclick=()=>$('cam-file').click();
 $('camera').addEventListener('close',stopCam);
 $('cam-snap').onclick=()=>{const v=$('cam-video');if(!v.videoWidth){camMsg('まだ映像が出ていません。少し待ってからもう一度押してください。');return;}showShot(toJpeg(v,v.videoWidth,v.videoHeight));};
 $('cam-pick').onclick=()=>$('cam-file').click();
-$('cam-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const bmp=await createImageBitmap(f);if(!$('camera').open){shotData=null;try{$('cam-author').value=localStorage.getItem(AUTHOR_KEY)||'';}catch(e2){}$('camera').showModal();}showShot(toJpeg(bmp,bmp.width,bmp.height));}catch(err){camMsg('この写真は読み込めませんでした。');}};
+$('cam-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const bmp=await createImageBitmap(f);if(!$('camera').open){shotData=null;$('camera').showModal();}showShot(toJpeg(bmp,bmp.width,bmp.height));}catch(err){camMsg('この写真は読み込めませんでした。');}};
 $('cam-retake').onclick=()=>{$('camera').close();openCam();};
 $('cam-type').innerHTML='<option value="">おまかせ（クロが決める）</option>'+TYPES.map(t=>`<option>${t}</option>`).join('');
-$('cam-save').onclick=()=>{const author=$('cam-author').value.trim();if(!shotData)return;if(!author){camMsg('記入者を入れてください。');return;}const type=$('cam-type').value;const rec={id:items.reduce((m,r)=>Math.max(m,r.id),199999)+1,date:today(),author,type:type||'連絡事項',title:'【写真・要約待ち】',content:'（写真を撮りました。クロが読み取って、タイトルと内容を入れます）',due:'',status:'未対応',reference:'',completed:'',notes:[],photo:shotData,pending:true};if(commit([...items,rec])){try{localStorage.setItem(AUTHOR_KEY,author);}catch(e){}$('camera').close();setView('list');switchTab('active');openDetail(rec.id);notice('写真を入れました。クロに「申し送りの写真を要約して」と頼んでください（JSONを書き出して渡します）。');}};
+$('cam-save').onclick=()=>{const author='（写真から）';if(!shotData)return;const type=$('cam-type').value;const rec={id:items.reduce((m,r)=>Math.max(m,r.id),199999)+1,date:today(),author,type:type||'連絡事項',title:'【写真・要約待ち】',content:'（写真を撮りました。クロが読み取って、タイトルと内容を入れます）',due:'',status:'未対応',reference:'',completed:'',notes:[],photo:shotData,pending:true};if(commit([...items,rec])){$('camera').close();setView('list');switchTab('active');openDetail(rec.id);notice('写真を入れました。クロに「申し送りの写真を要約して」と頼んでください（JSONを書き出して渡します）。');}};
 // 小さな自己検証。保存データには触れません。
 console.assert(validDate('2028-02-29')&&!validDate('2026-02-29'),'日付の検証');
 console.assert(validate({version:1,items:seed()}).length===7,'架空データの検証');
