@@ -122,12 +122,62 @@ function importShifts(data){
 function seed(){return [];}
 let view='list',calSel=today(),calMonth=[new Date().getFullYear(),new Date().getMonth()],items=[],savedRaw=null,storageBlocked=false,tab='active',selected=null,editing=null;
 function notice(s){$('notice').textContent=s;}
-try{savedRaw=localStorage.getItem(KEY);items=savedRaw===null?seed():validate(JSON.parse(savedRaw));if(savedRaw===null){savedRaw=JSON.stringify({version:1,items});localStorage.setItem(KEY,savedRaw);}}
-catch(e){storageBlocked=true;notice('保存データを読み込み・保存できませんでした。既存データは上書きしません。JSON書き出しやブラウザの保存設定を確認してください。');}
-try{shifts=loadShifts();}catch(e){notice('勤務表を読み込めませんでした。ブラウザの保存設定や保存データを確認してください。');}
-function commit(next){
- try{validate({version:1,items:next});if(storageBlocked)throw Error('保存領域を利用できません。設定を確認して再度開いてください。');if(localStorage.getItem(KEY)!==savedRaw)throw Error('別の画面でデータが更新されました。再読み込みしてから操作してください。');const raw=JSON.stringify({version:1,items:next});localStorage.setItem(KEY,raw);savedRaw=raw;items=next;render();notice('保存しました。');return true;}
- catch(e){alert('保存できませんでした。変更は確定していません。\n'+e.message);return false;}
+let db=null,storageReady=false,saving=false;
+const conflict=()=>Error('別の画面でデータが更新されました。再読み込みしてから操作してください。');
+function storageMessage(e){return e.name==='QuotaExceededError'?'保存する場所がいっぱいです。要約が済んだ申し送りの『写真を消す』で空きを作ってください':e.message;}
+function openStorage(){return new Promise((resolve,reject)=>{
+ const request=indexedDB.open(KEY,1);let abandoned=false;
+ request.onupgradeneeded=()=>request.result.createObjectStore('notes');
+ request.onsuccess=()=>{const connection=request.result;if(abandoned){connection.close();return;}connection.onversionchange=()=>connection.close();resolve(connection);};
+ request.onerror=()=>reject(request.error);
+ request.onblocked=()=>{abandoned=true;reject(Error('保存領域を開けません。ほかの画面を閉じて再度開いてください。'));};
+});}
+function storedRaw(value){return value===undefined?null:JSON.stringify(value);}
+function readStorage(){
+ if(!db)return Promise.resolve(localStorage.getItem(KEY));
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('notes','readonly'),request=tx.objectStore('notes').get(KEY);
+  tx.oncomplete=()=>resolve(storedRaw(request.result));
+  tx.onabort=()=>reject(tx.error||Error('保存データを読み込めませんでした。'));
+ });
+}
+function writeStorage(raw,expected){
+ if(!db){if(localStorage.getItem(KEY)!==expected)throw conflict();localStorage.setItem(KEY,raw);return Promise.resolve();}
+ return new Promise((resolve,reject)=>{
+  // 比較と書き込みを同じトランザクションにして、別画面の更新を上書きしない。
+  const tx=db.transaction('notes','readwrite'),store=tx.objectStore('notes'),request=store.get(KEY);let failure;
+  request.onsuccess=()=>{try{if(storedRaw(request.result)!==expected)throw conflict();store.put(JSON.parse(raw),KEY);}catch(e){failure=e;tx.abort();}};
+  tx.oncomplete=()=>resolve();
+  tx.onabort=()=>reject(failure||tx.error||Error('保存を完了できませんでした。'));
+ });
+}
+async function initStorage(){
+ try{if(navigator.storage?.persist)Promise.resolve(navigator.storage.persist()).catch(()=>{});}catch(e){}
+ try{db=await openStorage();}catch(e){db=null;}
+ try{
+  savedRaw=await readStorage();
+  const legacy=db?localStorage.getItem(KEY):null;
+  if(savedRaw===null){
+   items=legacy===null?seed():validate(JSON.parse(legacy));
+   const raw=JSON.stringify({version:1,items});
+   await writeStorage(raw,null);
+   if(await readStorage()!==raw)throw Error('保存データを確認できませんでした。');
+   savedRaw=raw;
+  }else items=validate(JSON.parse(savedRaw));
+  if(db&&legacy!==null&&JSON.stringify({version:1,items:validate(JSON.parse(legacy))})===savedRaw&&localStorage.getItem(KEY)===legacy)localStorage.removeItem(KEY);
+ }catch(e){storageBlocked=true;notice('保存データを読み込み・保存できませんでした。既存データは上書きしません。\n'+storageMessage(e));}
+ try{shifts=loadShifts();}catch(e){notice('勤務表を読み込めませんでした。ブラウザの保存設定や保存データを確認してください。');}
+ storageReady=true;render();
+}
+for(const event of ['click','submit','change','input'])document.addEventListener(event,e=>{
+ if(!storageReady||saving){e.preventDefault();e.stopImmediatePropagation();notice('読み込み・保存中です。少し待ってから操作してください。');}
+},true);
+async function commit(next){
+ if(!storageReady||saving){notice('読み込み・保存中です。少し待ってから操作してください。');return false;}
+ saving=true;
+ try{validate({version:1,items:next});if(storageBlocked)throw Error('保存領域を利用できません。設定を確認して再度開いてください。');const raw=JSON.stringify({version:1,items:next});await writeStorage(raw,savedRaw);savedRaw=raw;items=next;render();notice('保存しました。');return true;}
+ catch(e){alert('保存できませんでした。変更は確定していません。\n'+storageMessage(e));return false;}
+ finally{saving=false;}
 }
 function visibleItems(filterShift=true){const q=$('search').value.trim().toLocaleLowerCase();return items.filter(r=>(!filterShift||(shiftTab==='work'?isWorkDay(r):!isWorkDay(r)))&&(tab==='done'?r.status==='完了':r.status!=='完了')&&(!$('type-filter').value||r.type===$('type-filter').value)&&(!$('status-filter').value||r.status===$('status-filter').value)&&(!q||[r.id,r.date,r.author,r.type,r.title,r.content,r.reference,r.due,...r.notes.flatMap(n=>[n.author,n.text])].join(' ').toLocaleLowerCase().includes(q))).sort((a,b)=>(a.due||'9999-99-99').localeCompare(b.due||'9999-99-99')||b.id-a.id);}
 function badge(r){return `<span class="badge type${TYPES.indexOf(r.type)}">${esc(r.type)}</span>`;}
@@ -147,9 +197,9 @@ $('active-tab').onclick=()=>switchTab('active');$('done-tab').onclick=()=>switch
 for(const id of ['search','type-filter','status-filter','changes-search'])$(id).addEventListener('input',render);
 for(const id of ['list','changes-list'])$(id).onclick=e=>{const b=e.target.closest('[data-id]');if(b)openDetail(Number(b.dataset.id));};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-close]');if(b)$(b.dataset.close).close();});
-$('detail').onclick=e=>{if(e.target.id==='del-photo'&&confirm('この写真を消しますか？\n（内容の文字は残ります。元に戻せません）')){if(commit(items.map(r=>r.id===selected?{...r,photo:''}:r)))openDetail(selected);}if(e.target.id==='edit')openEditor(selected);if(e.target.id==='append'){$('append-form').reset();$('append-dialog').showModal();}if(e.target.id==='complete'&&confirm('この申し送りを対応完了にしますか？')){if(commit(items.map(r=>r.id===selected?{...r,status:'完了',completed:today()}:r)))openDetail(selected);}};
-$('edit-form').onsubmit=e=>{e.preventDefault();const values=Object.fromEntries(new FormData(e.target));for(const k of ['author','title','content','reference'])values[k]=values[k].trim();if(!values.author||!values.title||!values.content){alert('記入者・タイトル・内容を入力してください。');return;}values.title=heading(values.title);const old=items.find(r=>r.id===editing);const record={...(old||{}),...values,pending:false,id:old?old.id:items.reduce((max,r)=>Math.max(max,r.id),199999)+1,notes:old?old.notes:[],completed:values.status==='完了'?(old?.completed||today()):''};if(commit(old?items.map(r=>r.id===editing?record:r):[...items,record])){$('editor').close();if(old)openDetail(record.id);}};
-$('append-form').onsubmit=e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target));const note={author:data.author.trim(),text:data.text.trim(),at:new Date().toISOString()};if(!note.author||!note.text){alert('記入者と追記内容を入力してください。');return;}if(commit(items.map(r=>r.id===selected?{...r,notes:[...r.notes,note]}:r))){$('append-dialog').close();openDetail(selected);}};
+$('detail').onclick=async e=>{if(e.target.id==='del-photo'&&confirm('この写真を消しますか？\n（内容の文字は残ります。元に戻せません）')){if(await commit(items.map(r=>r.id===selected?{...r,photo:''}:r)))openDetail(selected);}if(e.target.id==='edit')openEditor(selected);if(e.target.id==='append'){$('append-form').reset();$('append-dialog').showModal();}if(e.target.id==='complete'&&confirm('この申し送りを対応完了にしますか？')){if(await commit(items.map(r=>r.id===selected?{...r,status:'完了',completed:today()}:r)))openDetail(selected);}};
+$('edit-form').onsubmit=async e=>{e.preventDefault();const values=Object.fromEntries(new FormData(e.target));for(const k of ['author','title','content','reference'])values[k]=values[k].trim();if(!values.author||!values.title||!values.content){alert('記入者・タイトル・内容を入力してください。');return;}values.title=heading(values.title);const old=items.find(r=>r.id===editing);const record={...(old||{}),...values,pending:false,id:old?old.id:items.reduce((max,r)=>Math.max(max,r.id),199999)+1,notes:old?old.notes:[],completed:values.status==='完了'?(old?.completed||today()):''};if(await commit(old?items.map(r=>r.id===editing?record:r):[...items,record])){$('editor').close();if(old)openDetail(record.id);}};
+$('append-form').onsubmit=async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target));const note={author:data.author.trim(),text:data.text.trim(),at:new Date().toISOString()};if(!note.author||!note.text){alert('記入者と追記内容を入力してください。');return;}if(await commit(items.map(r=>r.id===selected?{...r,notes:[...r.notes,note]}:r))){$('append-dialog').close();openDetail(selected);}};
 async function exportItems(pendingOnly){
  const rows=pendingOnly?items.filter(r=>r.pending===true):items;
  if(pendingOnly&&!rows.length){notice('要約待ちはありません');return;}
@@ -182,7 +232,7 @@ function mergeItems(current,incoming){
  }
  return {next:[...merged.values()],updated,added};
 }
-$('wipe').onclick=()=>{if(!items.length){alert('すでに空です。');return;}if(!confirm(`${items.length}件を全部消します。元に戻せません。\n先に「全部を書き出し（バックアップ）」をしましたか？`))return;if(!confirm('本当に全部消しますか？'))return;if(commit([])){switchTab('active');notice('全部消しました。');}};
+$('wipe').onclick=async()=>{if(!items.length){alert('すでに空です。');return;}if(!confirm(`${items.length}件を全部消します。元に戻せません。\n先に「全部を書き出し（バックアップ）」をしましたか？`))return;if(!confirm('本当に全部消しますか？'))return;if(await commit([])){switchTab('active');notice('全部消しました。');}};
 $('import-shift').onclick=()=>$('shift-file').click();
 $('shift-file').onchange=async e=>{
  const f=e.target.files[0];if(!f)return;
@@ -203,7 +253,7 @@ $('file').onchange=async e=>{
    if(!confirm(`${incoming.length}件を読み込み、現在の${items.length}件を置き換えます。\n先に「全部を書き出し（バックアップ）」で保管してください。`))return;
    if(!confirm('本当に全部置き換えますか？ 元に戻せません。'))return;
   }else if(!confirm(`更新 ${updated}件・追加 ${added}件。手元の他の項目はそのまま残ります。読み込みますか？`))return;
-  if(commit(next)){switchTab('active');notice(replace?`${next.length}件を読み込みました。`:`${updated}件更新・${added}件追加しました`);}
+  if(await commit(next)){switchTab('active');notice(replace?`${next.length}件を読み込みました。`:`${updated}件更新・${added}件追加しました`);}
  }catch(err){alert('読み込めませんでした。現在のデータは変更していません。\n'+err.message);}finally{e.target.value='';}
 };
 $('list-wrap').addEventListener('click',()=>{});
@@ -222,7 +272,7 @@ async function openCam(){shotData=null;camMode('live');camMsg('');$('camera').sh
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){camMsg('この開き方ではカメラを直接使えません。「写真を選ぶ」から標準カメラを使えます（シャッター音が鳴ることがあります）。');return;}
  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1920}},audio:false});const v=$('cam-video');v.srcObject=stream;await v.play();}
  catch(e){camMsg('カメラを使えませんでした（許可が必要かもしれません）。「写真を選ぶ」から入れることもできます。');}}
-function toJpeg(src,w,h){const max=1600,k=Math.min(1,max/Math.max(w,h));const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.72);}
+function toJpeg(src,w,h){const max=1600,k=Math.min(1,max/Math.max(w,h));const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.6);}
 function showShot(data){const f=$('flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');try{navigator.vibrate&&navigator.vibrate(60);}catch(e){}shotData=data;$('cam-shot').src=data;stopCam();camMode('review');camMsg('');}
 $('shoot').onclick=openCam;$('pick').onclick=()=>$('cam-file').click();
 $('camera').addEventListener('close',stopCam);
@@ -231,12 +281,13 @@ $('cam-pick').onclick=()=>$('cam-file').click();
 $('cam-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const bmp=await createImageBitmap(f);if(!$('camera').open){shotData=null;$('camera').showModal();}showShot(toJpeg(bmp,bmp.width,bmp.height));}catch(err){camMsg('この写真は読み込めませんでした。');}};
 $('cam-retake').onclick=()=>{$('camera').close();openCam();};
 $('cam-type').innerHTML='<option value="">おまかせ（クロが決める）</option>'+TYPES.map(t=>`<option>${t}</option>`).join('');
-$('cam-save').onclick=()=>{const author='（写真から）';if(!shotData)return;const type=$('cam-type').value;const rec={id:items.reduce((m,r)=>Math.max(m,r.id),199999)+1,date:today(),author,type:type||'連絡事項',title:'【写真・要約待ち】',content:'（写真を撮りました。クロが読み取って、タイトルと内容を入れます）',due:'',status:'未対応',reference:'',completed:'',notes:[],photo:shotData,pending:true};if(commit([...items,rec])){$('camera').close();setView('list');switchTab('active');openDetail(rec.id);notice('写真を入れました。クロに「申し送りの写真を要約して」と頼んでください（「要約待ちを送る」で渡します）。');}};
+$('cam-save').onclick=async()=>{const author='（写真から）';if(!shotData)return;const type=$('cam-type').value;const rec={id:items.reduce((m,r)=>Math.max(m,r.id),199999)+1,date:today(),author,type:type||'連絡事項',title:'【写真・要約待ち】',content:'（写真を撮りました。クロが読み取って、タイトルと内容を入れます）',due:'',status:'未対応',reference:'',completed:'',notes:[],photo:shotData,pending:true};if(await commit([...items,rec])){$('camera').close();setView('list');switchTab('active');openDetail(rec.id);notice('写真を入れました。クロに「申し送りの写真を要約して」と頼んでください（「要約待ちを送る」で渡します）。');}};
 // 小さな自己検証。保存データには触れません。
 console.assert(validDate('2028-02-29')&&!validDate('2026-02-29'),'日付の検証');
 console.assert(validate({version:1,items:seed()}).length===0,'初期データは空');
 console.assert(esc('<script>')==='&lt;script&gt;','表示文字の無害化');
 switchTab('active');
+const storageLoaded=initStorage();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
  navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});
 }
