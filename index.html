@@ -64,7 +64,7 @@ header{background:linear-gradient(90deg,#f4ecd9 0,#f4ecd9 45%,#f4ecd900 82%),url
 <div class="top"><p id="result" class="muted" aria-live="polite"></p><span class="small muted">期限 / 予定日が近い順 · 日付なしは最後</span></div>
 <section id="list" class="list" aria-label="申し送り一覧"></section>
 </div>
-<section class="backup"><div class="toolbar"><button id="import-shift">勤務表を読み込み</button><input id="shift-file" type="file" accept="application/json,.json" hidden><button id="export-pending">要約待ちを送る</button><button id="export">全部を書き出し（バックアップ）</button><button id="import">JSONを読み込み（足し込み）</button><input id="file" type="file" accept="application/json,.json" hidden></div><p class="muted">このブラウザに自動保存します。端末間の受け渡しは iCloud Drive の「申し送りアプリ」フォルダで行ってください。</p><details><summary>データの全入れ替え・削除</summary><div class="actions"><button id="restore">バックアップから全部戻す（置き換え）</button><button id="wipe">全部消す</button></div></details><footer>ブラウザのデータ削除に備え、定期的に書き出してください。</footer></section>
+<section class="backup"><div class="toolbar"><button id="import-shift">勤務表を読み込み</button><input id="shift-file" type="file" accept="application/json,.json" hidden><button id="export-pending">要約待ちを送る</button><button id="export">全部を書き出し（バックアップ）</button><button id="import">JSONを読み込み（足し込み）</button><input id="file" type="file" accept="application/json,.json" hidden></div><p class="muted">このブラウザに自動保存します。端末間の受け渡しは iCloud Drive の「申し送りアプリ」フォルダで行ってください。</p><div class="actions"><button id="wipe-photos">要約済みの写真をまとめて消す</button></div><details><summary>データの全入れ替え・削除</summary><div class="actions"><button id="restore">バックアップから全部戻す（置き換え）</button><button id="wipe">全部消す</button></div></details><footer>ブラウザのデータ削除に備え、定期的に書き出してください。</footer></section>
 </main>
 <dialog id="detail" aria-labelledby="detail-title"></dialog>
 <dialog id="editor" aria-labelledby="editor-title"><div class="dialog-top"><h2 id="editor-title">新規登録</h2><button type="button" data-close="editor" aria-label="入力画面を閉じる">閉じる</button></div>
@@ -124,7 +124,7 @@ let view='list',calSel=today(),calMonth=[new Date().getFullYear(),new Date().get
 function notice(s){$('notice').textContent=s;}
 let db=null,storageReady=false,saving=false;
 const conflict=()=>Error('別の画面でデータが更新されました。再読み込みしてから操作してください。');
-function storageMessage(e){return e.name==='QuotaExceededError'?'保存する場所がいっぱいです。要約が済んだ申し送りの『写真を消す』で空きを作ってください':e.message;}
+function storageMessage(e){return e.name==='QuotaExceededError'?'保存する場所がいっぱいです。下の「要約済みの写真をまとめて消す」で空きを作ってください':e.message;}
 function openStorage(){return new Promise((resolve,reject)=>{
  const request=indexedDB.open(KEY,1);let abandoned=false;
  request.onupgradeneeded=()=>request.result.createObjectStore('notes');
@@ -233,6 +233,7 @@ function mergeItems(current,incoming){
  return {next:[...merged.values()],updated,added};
 }
 $('wipe').onclick=async()=>{if(!items.length){alert('すでに空です。');return;}if(!confirm(`${items.length}件を全部消します。元に戻せません。\n先に「全部を書き出し（バックアップ）」をしましたか？`))return;if(!confirm('本当に全部消しますか？'))return;if(await commit([])){switchTab('active');notice('全部消しました。');}};
+$('wipe-photos').onclick=async()=>{const done=items.filter(r=>r.photo&&!r.pending),wait=items.filter(r=>r.photo&&r.pending).length;if(!done.length){alert(wait?`消せる写真はありません。\n要約待ちの写真${wait}枚は、クロが読むので残しています。`:'消せる写真はありません。');return;}if(!confirm(`要約が済んだ申し送り${done.length}件の写真を消します。\n内容の文字は残ります。写真は元に戻せません。${wait?`\n（要約待ちの写真${wait}枚は残します）`:''}\n消してよいですか？`))return;const ids=new Set(done.map(r=>r.id));if(await commit(items.map(r=>ids.has(r.id)?{...r,photo:''}:r)))notice(`写真を${done.length}枚消しました。`);};
 $('import-shift').onclick=()=>$('shift-file').click();
 $('shift-file').onchange=async e=>{
  const f=e.target.files[0];if(!f)return;
