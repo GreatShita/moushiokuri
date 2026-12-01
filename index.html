@@ -125,7 +125,7 @@ function importShifts(data){
  if(!dates.length){notice('勤務表は0日分です。');return;}
  const next={...loadShifts(),...incoming};
  localStorage.setItem(SHIFT_KEY,JSON.stringify({version:1,kind:'shift',shifts:next}));
- shifts=next;render();notice(`${dates.length}日分の勤務表を入れました（${dates[0]}〜${dates[dates.length-1]}）`);
+ shifts=next;render();const msg=`${dates.length}日分の勤務表を入れました（${dates[0]}〜${dates[dates.length-1]}）`;notice(msg);if(typeof alert==='function')alert('取り込み完了しました。\n'+msg);
 }
 function seed(){return [];}
 let view='list',calSel=today(),calMonth=[new Date().getFullYear(),new Date().getMonth()],items=[],savedRaw=null,storageBlocked=false,tab='active',selected=null,editing=null;

@@ -1,5 +1,5 @@
 'use strict';
-const CACHE='moushiokuri-shell-v8';
+const CACHE='moushiokuri-shell-v9';
 const ASSETS=['./','./index.html','./manifest.webmanifest','./apple-touch-icon.png'];
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting()));
