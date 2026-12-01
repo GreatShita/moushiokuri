@@ -1,0 +1,10 @@
+{
+  "name": "申し送りノート",
+  "short_name": "申し送り",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eee5ce",
+  "theme_color": "#14506b",
+  "icons": [{"src": "./apple-touch-icon.png", "sizes": "540x540", "type": "image/png"}]
+}

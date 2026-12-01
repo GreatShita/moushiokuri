@@ -2,9 +2,10 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
 <title>申し送りノート</title>
-<link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="申し送り"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#14506b">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png"><link rel="icon" href="./apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="申し送り"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#14506b">
 <style>
 :root{color-scheme:light;--blue:#174f67;--ink:#292b28;--muted:#59594e;--line:#898779}*{box-sizing:border-box}body{margin:0;background:#eee5ce;color:var(--ink);font:17px/1.65 system-ui,-apple-system,sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer;min-height:46px;padding:9px 18px;border:1px solid #777b70;border-radius:3px;background:#fbf6e9;color:var(--ink);font-weight:600}button:hover{background:#eee3c7}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #846318;outline-offset:3px}.primary{background:var(--blue);border-color:var(--blue);color:#fbf6e9}.primary:hover{background:#103e52}header{background:#f4ecd9;border-bottom:1px solid #174f67;padding:30px max(22px,calc((100% - 1080px)/2))}h1{margin:0;font-size:30px;letter-spacing:.06em}p{margin:8px 0}.eyebrow{font-size:13px;font-weight:700;letter-spacing:.16em;color:var(--blue)}.subtitle,.muted{color:var(--muted);font-size:15px}.top,.toolbar,.actions,.meta,.tabs{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.top{justify-content:space-between}main{max-width:1124px;margin:auto;padding:26px 22px 48px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px}.stat{background:#fbf6e9;border:1px solid var(--line);border-radius:3px;padding:16px 22px}.stat strong{font-size:30px;margin-right:9px}.stat span{font-size:15px}.tabs{border-bottom:1px solid var(--line);margin-bottom:22px}.tabs button{border:0;border-radius:0;background:transparent;border-bottom:3px solid transparent}.tabs button[aria-selected=true]{color:var(--blue);border-bottom-color:var(--blue)}.filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:14px;margin-bottom:22px}label{display:block;font-size:15px;font-weight:600}input,select,textarea{min-width:0;width:100%;margin-top:5px;border:1px solid #777b70;border-radius:3px;padding:10px;background:#fbf6e9;color:var(--ink);min-height:46px}textarea{resize:vertical;min-height:150px}.list{display:grid;gap:14px}.card{background:#fbf6e9;border:1px solid var(--line);border-radius:3px;padding:20px 24px;box-shadow:0 3px 8px #292b2810}.card h2{font-size:20px;margin:10px 0}.title-button{text-align:left;border:0;padding:0;min-height:46px;background:transparent;color:#174f67}.preview{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:12px}.meta{font-size:14px;color:var(--muted);gap:8px 20px}.badge{display:inline-block;border-radius:3px;padding:3px 10px;font-size:14px;font-weight:650;background:#eae3d1;color:#494d43}.type0{background:#e1ebeb;color:#174f67}.type1{background:#f7e4cd;color:#8a441c}.type2{background:#e8edcf;color:#466027}.type3{background:#eee3ee;color:#684169}.overdue{color:#a13728;font-weight:700}.state{margin-left:auto}.empty{padding:45px;text-align:center;background:#fbf6e9;border-radius:3px}.backup{border-top:1px solid var(--line);margin-top:30px;padding-top:22px}.notice{padding:12px 16px;border-radius:3px;background:#f3e6b9;color:#654c18;margin-bottom:18px}.notice:empty{display:none}dialog{width:min(720px,calc(100% - 24px));max-height:90dvh;border:1px solid var(--line);border-radius:3px;padding:26px;color:var(--ink);overflow:auto}dialog::backdrop{background:#202d32a6}dialog h2{font-size:23px;margin:12px 0 20px;overflow-wrap:anywhere}.dialog-top{display:flex;justify-content:space-between;align-items:center;gap:12px}.body-text{white-space:pre-wrap;overflow-wrap:anywhere;background:#f0e8d5;border-radius:3px;padding:18px;margin:16px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.wide{grid-column:1/-1}.actions{margin-top:22px}.append{border-left:3px solid #71875a;margin-top:15px;padding:8px 16px;white-space:pre-wrap;overflow-wrap:anywhere}.small{font-size:14px}footer{color:var(--muted);font-size:13px;margin-top:16px}button:disabled{opacity:.5;cursor:not-allowed}@media(max-width:600px){header{padding:22px 18px}h1{font-size:25px}main{padding:20px 14px}.top{align-items:flex-start}.stats{gap:8px}.stat{padding:12px}.stat strong{display:block;font-size:26px}.stat span{font-size:13px}.filters,.grid{grid-template-columns:1fr}.card{padding:16px}.card h2{font-size:18px}.state{margin-left:0}.wide{grid-column:auto}dialog{padding:20px}.actions button{flex:1}.top .primary{width:100%}}
 .header-btns{display:flex;gap:10px;flex-wrap:wrap}.views{display:flex;gap:8px;margin-bottom:18px}.views button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fbf6e9}
@@ -45,7 +46,7 @@ header{background:linear-gradient(90deg,#f4ecd9 0,#f4ecd9 45%,#f4ecd900 82%),url
 </style>
 </head>
 <body>
-<header><div class="top"><div><div class="eyebrow">HANDOVER NOTE</div><h1>申し送りノート</h1><p class="subtitle">変化を伝える。対応をつなぐ。</p></div><div class="header-btns"><button id="pick" class="primary">📷 写真</button><button id="shoot">カメラ</button><button id="new">＋ 新規登録</button></div></div></header>
+<header><div class="top"><div><div class="eyebrow">HANDOVER NOTE</div><h1>申し送りノート</h1><p class="subtitle">変化を伝える。対応をつなぐ。</p></div><div class="header-btns"><button id="pick" class="primary">📷 写真</button><button id="shoot">カメラ</button><button id="new">＋ 新規登録</button><button id="export-pending-top">要約待ちを送る</button></div></div></header>
 <main>
 <div id="notice" class="notice" role="status" aria-live="polite"></div>
 <section class="stats" aria-label="対応状況"><div class="stat"><strong id="count-open">0</strong><span>未対応</span></div><div class="stat"><strong id="count-progress">0</strong><span>対応中</span></div><div class="stat"><strong id="count-done">0</strong><span>完了</span></div></section>
@@ -57,7 +58,7 @@ header{background:linear-gradient(90deg,#f4ecd9 0,#f4ecd9 45%,#f4ecd900 82%),url
 <div class="top"><p id="result" class="muted" aria-live="polite"></p><span class="small muted">期限 / 予定日が近い順 · 日付なしは最後</span></div>
 <section id="list" class="list" aria-label="申し送り一覧"></section>
 </div>
-<section class="backup"><div class="toolbar"><button id="export">JSONを書き出し</button><button id="import">JSONを読み込み</button><button id="wipe">全部消す</button><input id="file" type="file" accept="application/json,.json" hidden></div><p class="muted">このブラウザに自動保存します。端末間の共有はJSONで行ってください。</p><footer>ブラウザのデータ削除に備え、定期的に書き出してください。</footer></section>
+<section class="backup"><div class="toolbar"><button id="export-pending">要約待ちを送る</button><button id="export">全部を書き出し（バックアップ）</button><button id="import">JSONを読み込み（足し込み）</button><input id="file" type="file" accept="application/json,.json" hidden></div><p class="muted">このブラウザに自動保存します。端末間の受け渡しは iCloud Drive の「申し送りアプリ」フォルダで行ってください。</p><details><summary>データの全入れ替え・削除</summary><div class="actions"><button id="restore">バックアップから全部戻す（置き換え）</button><button id="wipe">全部消す</button></div></details><footer>ブラウザのデータ削除に備え、定期的に書き出してください。</footer></section>
 </main>
 <dialog id="detail" aria-labelledby="detail-title"></dialog>
 <dialog id="editor" aria-labelledby="editor-title"><div class="dialog-top"><h2 id="editor-title">新規登録</h2><button type="button" data-close="editor" aria-label="入力画面を閉じる">閉じる</button></div>
@@ -122,10 +123,56 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-close]');i
 $('detail').onclick=e=>{if(e.target.id==='del-photo'&&confirm('この写真を消しますか？\n（内容の文字は残ります。元に戻せません）')){if(commit(items.map(r=>r.id===selected?{...r,photo:''}:r)))openDetail(selected);}if(e.target.id==='edit')openEditor(selected);if(e.target.id==='append'){$('append-form').reset();$('append-dialog').showModal();}if(e.target.id==='complete'&&confirm('この申し送りを対応完了にしますか？')){if(commit(items.map(r=>r.id===selected?{...r,status:'完了',completed:today()}:r)))openDetail(selected);}};
 $('edit-form').onsubmit=e=>{e.preventDefault();const values=Object.fromEntries(new FormData(e.target));for(const k of ['author','title','content','reference'])values[k]=values[k].trim();if(!values.author||!values.title||!values.content){alert('記入者・タイトル・内容を入力してください。');return;}values.title=heading(values.title);const old=items.find(r=>r.id===editing);const record={...(old||{}),...values,pending:false,id:old?old.id:items.reduce((max,r)=>Math.max(max,r.id),199999)+1,notes:old?old.notes:[],completed:values.status==='完了'?(old?.completed||today()):''};if(commit(old?items.map(r=>r.id===editing?record:r):[...items,record])){$('editor').close();if(old)openDetail(record.id);}};
 $('append-form').onsubmit=e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target));const note={author:data.author.trim(),text:data.text.trim(),at:new Date().toISOString()};if(!note.author||!note.text){alert('記入者と追記内容を入力してください。');return;}if(commit(items.map(r=>r.id===selected?{...r,notes:[...r.notes,note]}:r))){$('append-dialog').close();openDetail(selected);}};
-$('export').onclick=()=>{const blob=new Blob([JSON.stringify({version:1,items},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`申し送り_${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notice('JSONを書き出しました。保存先を確認してください。');};
-$('wipe').onclick=()=>{if(!items.length){alert('すでに空です。');return;}if(!confirm(`${items.length}件を全部消します。元に戻せません。\n先に「JSONを書き出し」をしましたか？`))return;if(!confirm('本当に全部消しますか？'))return;if(commit([])){switchTab('active');notice('全部消しました。');}};
-$('import').onclick=()=>$('file').click();
-$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>10*1024*1024)throw Error('10MB以下のファイルを選んでください。');const next=validate(JSON.parse(await f.text()));if(confirm(`${next.length}件を読み込み、現在の${items.length}件を置き換えます。\n先に現在のJSONを書き出して保管してください。\n置き換えてよろしいですか？`)){if(commit(next)){switchTab('active');notice(`${next.length}件を読み込みました。`);}}}catch(err){alert('読み込めませんでした。現在のデータは変更していません。\n'+err.message);}finally{e.target.value='';}};
+async function exportItems(pendingOnly){
+ const rows=pendingOnly?items.filter(r=>r.pending===true):items;
+ if(pendingOnly&&!rows.length){notice('要約待ちはありません');return;}
+ const blob=new Blob([JSON.stringify({version:1,items:rows},null,2)],{type:'application/json'});
+ const name=`申し送り_${pendingOnly?'要約待ち':'全部'}_${today()}.json`;
+ const message=pendingOnly?'iCloud Drive の『申し送りアプリ』フォルダに保存して、クロに『申し送りの写真を要約して』と頼んでください':'JSONを書き出しました。保存先を確認してください。';
+ if(pendingOnly)notice(message);
+ try{
+  const file=new File([blob],name,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});notice(message);return;}
+ }catch(e){if(e.name==='AbortError')return;}
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);notice(message);
+}
+$('export').onclick=()=>exportItems(false);
+$('export-pending').onclick=$('export-pending-top').onclick=()=>exportItems(true);
+function mergeItems(current,incoming){
+ const merged=new Map(current.map(r=>[r.id,r]));let updated=0,added=0;
+ for(const r of incoming){
+  const old=merged.get(r.id);
+  if(old)updated++;else added++;
+  const notes=[],seen=new Set();
+  for(const n of [...r.notes,...(old?old.notes:[])]){
+   const key=JSON.stringify([n.at,n.text]);
+   if(!seen.has(key)){seen.add(key);notes.push(n);}
+  }
+  notes.sort((a,b)=>Date.parse(a.at)-Date.parse(b.at));
+  merged.set(r.id,{...r,notes});
+ }
+ return {next:[...merged.values()],updated,added};
+}
+$('wipe').onclick=()=>{if(!items.length){alert('すでに空です。');return;}if(!confirm(`${items.length}件を全部消します。元に戻せません。\n先に「全部を書き出し（バックアップ）」をしましたか？`))return;if(!confirm('本当に全部消しますか？'))return;if(commit([])){switchTab('active');notice('全部消しました。');}};
+let replaceImport=false;
+$('import').onclick=()=>{replaceImport=false;$('file').click();};
+$('restore').onclick=()=>{replaceImport=true;$('file').click();};
+$('file').onchange=async e=>{
+ const f=e.target.files[0],replace=replaceImport;if(!f)return;
+ try{
+  if(f.size>10*1024*1024)throw Error('10MB以下のファイルを選んでください。');
+  const incoming=validate(JSON.parse(await f.text()));
+  const {next,updated,added}=replace?{next:incoming}:mergeItems(items,incoming);
+  validate({version:1,items:next});
+  if(replace){
+   if(!confirm(`${incoming.length}件を読み込み、現在の${items.length}件を置き換えます。\n先に「全部を書き出し（バックアップ）」で保管してください。`))return;
+   if(!confirm('本当に全部置き換えますか？ 元に戻せません。'))return;
+  }else if(!confirm(`更新 ${updated}件・追加 ${added}件。手元の他の項目はそのまま残ります。読み込みますか？`))return;
+  if(commit(next)){switchTab('active');notice(replace?`${next.length}件を読み込みました。`:`${updated}件更新・${added}件追加しました`);}
+ }catch(err){alert('読み込めませんでした。現在のデータは変更していません。\n'+err.message);}finally{e.target.value='';}
+};
 $('list-wrap').addEventListener('click',()=>{});
 $('view-list').onclick=()=>setView('list');$('view-cal').onclick=()=>setView('cal');
 $('cal-prev').onclick=()=>{calMonth=calMonth[1]===0?[calMonth[0]-1,11]:[calMonth[0],calMonth[1]-1];renderCal();};
@@ -151,11 +198,14 @@ $('cam-pick').onclick=()=>$('cam-file').click();
 $('cam-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const bmp=await createImageBitmap(f);if(!$('camera').open){shotData=null;$('camera').showModal();}showShot(toJpeg(bmp,bmp.width,bmp.height));}catch(err){camMsg('この写真は読み込めませんでした。');}};
 $('cam-retake').onclick=()=>{$('camera').close();openCam();};
 $('cam-type').innerHTML='<option value="">おまかせ（クロが決める）</option>'+TYPES.map(t=>`<option>${t}</option>`).join('');
-$('cam-save').onclick=()=>{const author='（写真から）';if(!shotData)return;const type=$('cam-type').value;const rec={id:items.reduce((m,r)=>Math.max(m,r.id),199999)+1,date:today(),author,type:type||'連絡事項',title:'【写真・要約待ち】',content:'（写真を撮りました。クロが読み取って、タイトルと内容を入れます）',due:'',status:'未対応',reference:'',completed:'',notes:[],photo:shotData,pending:true};if(commit([...items,rec])){$('camera').close();setView('list');switchTab('active');openDetail(rec.id);notice('写真を入れました。クロに「申し送りの写真を要約して」と頼んでください（JSONを書き出して渡します）。');}};
+$('cam-save').onclick=()=>{const author='（写真から）';if(!shotData)return;const type=$('cam-type').value;const rec={id:items.reduce((m,r)=>Math.max(m,r.id),199999)+1,date:today(),author,type:type||'連絡事項',title:'【写真・要約待ち】',content:'（写真を撮りました。クロが読み取って、タイトルと内容を入れます）',due:'',status:'未対応',reference:'',completed:'',notes:[],photo:shotData,pending:true};if(commit([...items,rec])){$('camera').close();setView('list');switchTab('active');openDetail(rec.id);notice('写真を入れました。クロに「申し送りの写真を要約して」と頼んでください（「要約待ちを送る」で渡します）。');}};
 // 小さな自己検証。保存データには触れません。
 console.assert(validDate('2028-02-29')&&!validDate('2026-02-29'),'日付の検証');
 console.assert(validate({version:1,items:seed()}).length===0,'初期データは空');
 console.assert(esc('<script>')==='&lt;script&gt;','表示文字の無害化');
 switchTab('active');
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
+ navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});
+}
 </script>
 </body></html>
